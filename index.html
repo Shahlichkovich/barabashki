@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Барабашки</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0c0f1f;color:#f6ead2;font:18px/1.4 system-ui,sans-serif;padding:20px}
+form{width:min(420px,100%);display:grid;gap:14px}h1{margin:0;font-size:46px;letter-spacing:.02em;text-shadow:0 3px 0 #c5343a}
+label{color:#b9ad9c}input,button{font:inherit;border-radius:12px;padding:13px 16px;width:100%}
+input{background:#0f1226;color:#f6ead2;border:2px solid #343b63}input:focus{outline:0;border-color:#f3b84b}
+button{border:0;background:#c5343a;color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.6;cursor:default}
+#bar{height:8px;border-radius:4px;background:#1a1f3a;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#f3b84b}
+#msg{min-height:1.4em;margin:0;color:#f3b84b}
+</style></head><body>
+<form id="f"><h1>Барабашки</h1><label for="p">Введи пароль</label><input id="p" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus><button id="b">Войти</button><div id="bar"><i></i></div><p id="msg" role="status">Игра загружается…</p></form>
+<script>
+(()=>{
+const $=i=>document.getElementById(i),bar=document.querySelector('#bar i'),msg=t=>{$('msg').textContent=t};
+const mem=v=>{try{if(v===undefined)return sessionStorage.getItem('brp');if(v)sessionStorage.setItem('brp',v);else sessionStorage.removeItem('brp')}catch(e){}return''};
+let busy=false;const N=15667360;
+const load=(async()=>{const o=new Uint8Array(N);let k=0;for(let i=1;i<=4;i++){const r=await fetch('game'+i+'.bin?v=753e14e2');if(!r.ok)throw new Error('net');const rd=r.body.getReader();
+ for(;;){const{done,value}=await rd.read();if(done)break;if(k+value.length>N)throw new Error('net');o.set(value,k);k+=value.length;bar.style.width=(k/N*100).toFixed(1)+'%';if(!busy)msg('Игра загружается: '+Math.floor(k/N*100)+'%')}}
+ if(k!==N)throw new Error('net');if(!busy)msg('Загрузилась. Осталось ввести пароль.');return o})();
+load.catch(()=>msg('Не загрузилась. Обнови страницу.'));
+async function open(pass){
+ busy=true;$('b').disabled=true;
+ try{
+  const d=await load;msg('Проверяю пароль…');
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveBits']);
+  const k=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:d.subarray(0,16),iterations:600000},base,512);
+  const mk=await crypto.subtle.importKey('raw',k.slice(32),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+  if(!await crypto.subtle.verify('HMAC',mk,d.subarray(32,64),d.subarray(64))){msg('Пароль не подошёл');mem('');return false}
+  msg('Открываю игру…');
+  const ek=await crypto.subtle.importKey('raw',k.slice(0,32),'AES-CBC',false,['decrypt']);
+  const z=await crypto.subtle.decrypt({name:'AES-CBC',iv:d.subarray(16,32)},ek,d.subarray(64));
+  const html=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  mem(pass);document.open();document.write(html);document.close();return true;
+ }catch(e){msg(e.message==='net'?'Не загрузилась. Обнови страницу.':'Не получилось открыть. Попробуй Edge или Chrome.');return false}
+ finally{busy=false;const b=$('b');if(b)b.disabled=false}
+}
+$('f').onsubmit=e=>{e.preventDefault();const v=$('p').value.trim().toLowerCase();if(v)open(v)};
+const s=mem();if(s)open(s);
+})();
+</script></body></html>
