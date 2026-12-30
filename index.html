@@ -14,8 +14,8 @@ button{border:0;background:#c5343a;color:#fff;font-weight:700;cursor:pointer}but
 (()=>{
 const $=i=>document.getElementById(i),bar=document.querySelector('#bar i'),msg=t=>{$('msg').textContent=t};
 const mem=v=>{try{if(v===undefined)return sessionStorage.getItem('brp');if(v)sessionStorage.setItem('brp',v);else sessionStorage.removeItem('brp')}catch(e){}return''};
-let busy=false;const N=15667360;
-const load=(async()=>{const o=new Uint8Array(N);let k=0;for(let i=1;i<=4;i++){const r=await fetch('game'+i+'.bin?v=753e14e2');if(!r.ok)throw new Error('net');const rd=r.body.getReader();
+let busy=false;const N=15669232;
+const load=(async()=>{const o=new Uint8Array(N);let k=0;for(let i=1;i<=4;i++){const r=await fetch('game'+i+'.bin?v=16182d47');if(!r.ok)throw new Error('net');const rd=r.body.getReader();
  for(;;){const{done,value}=await rd.read();if(done)break;if(k+value.length>N)throw new Error('net');o.set(value,k);k+=value.length;bar.style.width=(k/N*100).toFixed(1)+'%';if(!busy)msg('Игра загружается: '+Math.floor(k/N*100)+'%')}}
  if(k!==N)throw new Error('net');if(!busy)msg('Загрузилась. Осталось ввести пароль.');return o})();
 load.catch(()=>msg('Не загрузилась. Обнови страницу.'));
